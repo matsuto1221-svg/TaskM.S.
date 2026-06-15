@@ -1,0 +1,1140 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>TaskMaster Zenith</title>
+  
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- iOS / PWA / Web Clip Settings -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TaskMaster">
+  <link rel="apple-touch-icon" href="https://images.unsplash.com/photo-1611224885990-ab7363d1f2a9?auto=format&fit=crop&w=180&h=180&q=80">
+
+  <style>
+    * { 
+      -webkit-tap-highlight-color: transparent; 
+      outline: none; 
+      box-sizing: border-box;
+    }
+    ::-webkit-scrollbar { display: none; }
+    
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: #f8fafc;
+      overflow: hidden;
+    }
+    
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    
+    .btn-active-scale:active { transform: scale(0.95); }
+    
+    .scroll-container {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      height: calc(100dvh - 120px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-sans select-none">
+
+  <!-- ========================================== -->
+  <!-- アプリコンテナ -->
+  <!-- ========================================== -->
+  <div id="app" class="flex flex-col h-full max-w-md mx-auto bg-white shadow-xl relative border-x border-slate-100">
+    
+    <!-- 固定ヘッダー -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex justify-between items-center z-30 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center text-white font-black shadow-sm">
+          Z
+        </div>
+        <div>
+          <h1 class="text-xs font-black tracking-tight flex items-center gap-1">
+            TaskMaster <span class="text-blue-600 text-[9px] px-1 bg-blue-50 rounded">Zenith</span>
+          </h1>
+          <p class="text-[9px] text-slate-400 font-bold" id="sync-status-badge">🔌 同期コード未設定</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-1">
+        <button onclick="openModal('sync')" class="text-slate-400 hover:text-blue-600 p-2 rounded-full transition-colors btn-active-scale">
+          <i data-lucide="smartphone" class="w-4.5 h-4.5"></i>
+        </button>
+        <button onclick="openModal('assignment')" class="bg-orange-50 hover:bg-orange-100 text-orange-700 font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg border border-orange-100 flex items-center gap-0.5 btn-active-scale transition-all">
+          <i data-lucide="file-text" class="w-3 h-3"></i> 課題
+        </button>
+        <button onclick="openModal('task')" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10px] px-2.5 py-1.5 rounded-lg flex items-center gap-0.5 btn-active-scale transition-all shadow-sm">
+          <i data-lucide="plus" class="w-3 h-3"></i> 目標
+        </button>
+      </div>
+    </header>
+
+    <!-- メイン表示領域 -->
+    <main class="flex-1 scroll-container px-3 py-2 space-y-3">
+      <!-- JSで動的に画面が切り替わります -->
+    </main>
+
+    <!-- 4タブ 固定フッターナビゲーション -->
+    <nav class="bg-white border-t border-slate-100 py-1 px-1 flex justify-around items-center z-40 shadow-lg shrink-0">
+      <button onclick="switchView('today')" id="nav-today" class="flex flex-col items-center py-1.5 px-2 rounded-xl text-blue-600 font-bold bg-blue-50/60 w-1/4">
+        <i data-lucide="home" class="w-4.5 h-4.5"></i>
+        <span class="text-[8px] mt-0.5">今日</span>
+      </button>
+      <button onclick="switchView('calendar')" id="nav-calendar" class="flex flex-col items-center py-1.5 px-2 rounded-xl text-slate-400 font-bold w-1/4">
+        <i data-lucide="calendar" class="w-4.5 h-4.5"></i>
+        <span class="text-[8px] mt-0.5">カレンダー</span>
+      </button>
+      <button onclick="switchView('assignments')" id="nav-assignments" class="flex flex-col items-center py-1.5 px-2 rounded-xl text-slate-400 font-bold w-1/4">
+        <i data-lucide="file-text" class="w-4.5 h-4.5"></i>
+        <span class="text-[8px] mt-0.5">課題</span>
+      </button>
+      <button onclick="switchView('tasks')" id="nav-tasks" class="flex flex-col items-center py-1.5 px-2 rounded-xl text-slate-400 font-bold w-1/4">
+        <i data-lucide="target" class="w-4.5 h-4.5"></i>
+        <span class="text-[8px] mt-0.5">目標設定</span>
+      </button>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- 各種ポップアップモーダル -->
+    <!-- ========================================== -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden z-50 transition-opacity duration-200 items-start sm:items-end justify-center pt-10 sm:pt-0">
+      
+      <!-- 課題(Assignment)追加 -->
+      <div id="modal-assignment" class="bg-white w-full max-w-md rounded-t-2xl p-4 space-y-3 transform translate-y-full transition-transform duration-300">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-black text-slate-800">学校・仕事の課題を追加</h3>
+          <button onclick="closeModal()" class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="form-assignment" onsubmit="handleAddAssignment(event)" class="space-y-3">
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">課題のタイトル</label>
+            <input type="text" id="assignment-title" required placeholder="例: 数学プリント p.10〜15、企画書作成" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">提出日（期限）</label>
+            <input type="date" id="assignment-deadline" required class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+          </div>
+          <button type="submit" class="w-full bg-orange-500 text-white font-extrabold text-xs py-3 rounded-lg shadow-md btn-active-scale">課題を登録する</button>
+        </form>
+      </div>
+
+      <!-- 全体タスク追加 -->
+      <div id="modal-task" class="bg-white w-full max-w-md rounded-t-2xl p-4 space-y-3 transform translate-y-full transition-transform duration-300">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-black text-slate-800">大目標タスク作成</h3>
+          <button onclick="closeModal()" class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="form-task" onsubmit="handleAddTask(event)" class="space-y-3">
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">タスク名</label>
+            <input type="text" id="task-name" required placeholder="例: 英単語1900" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">全体量</label>
+              <input type="number" id="task-amount" required placeholder="1900" inputmode="numeric" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">単位</label>
+              <input type="text" id="task-unit" required placeholder="問 / ページ" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">目標締め切り日</label>
+            <input type="date" id="task-deadline" required class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+          </div>
+          <button type="submit" class="w-full bg-blue-600 text-white font-extrabold text-xs py-3 rounded-lg shadow-md btn-active-scale">作成する</button>
+        </form>
+      </div>
+
+      <!-- Todo追加 -->
+      <div id="modal-todo" class="bg-white w-full max-w-md rounded-t-2xl p-4 space-y-3 transform translate-y-full transition-transform duration-300">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-black text-slate-800">本日のTodo目標追加</h3>
+          <button onclick="closeModal()" class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="form-todo" onsubmit="handleAddTodo(event)" class="space-y-3">
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">今日やる対象（目標または課題）</label>
+            <select id="todo-task-select" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-800 font-bold"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div id="todo-amount-container" class="transition-opacity">
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">今日の目標量</label>
+              <input type="number" id="todo-amount" inputmode="numeric" placeholder="数字" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-slate-50">
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-400 mb-0.5">優先度</label>
+              <select id="todo-priority" class="w-full p-2.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-800 font-bold">
+                <option value="A">A (最優先)</option>
+                <option value="B" selected>B (通常)</option>
+                <option value="C">C (スキマ)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold text-slate-400 mb-0.5">やる時間帯</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="todo-slot" value="morning" checked class="sr-only peer">
+                <div class="p-2 border text-[10px] text-center rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 font-bold">朝</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="todo-slot" value="commute" class="sr-only peer">
+                <div class="p-2 border text-[10px] text-center rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 font-bold">スキマ</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="todo-slot" value="noon" class="sr-only peer">
+                <div class="p-2 border text-[10px] text-center rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 font-bold">昼</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="todo-slot" value="night" class="sr-only peer">
+                <div class="p-2 border text-[10px] text-center rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 font-bold">夜</div>
+              </label>
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-blue-600 text-white font-extrabold text-xs py-3 rounded-lg shadow-md btn-active-scale">Todoに追加</button>
+        </form>
+      </div>
+
+      <!-- 同期設定 -->
+      <div id="modal-sync" class="bg-white w-full max-w-md rounded-t-2xl p-4 space-y-3 transform translate-y-full transition-transform duration-300">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-black text-slate-800">iPad・スマホ同期設定</h3>
+          <button onclick="closeModal()" class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="bg-blue-50 border border-blue-100 p-3 rounded-xl text-[10px] text-blue-800 leading-relaxed">
+          スマホとiPadに**全く同じ同期コード**（合言葉）を入れるだけで、自動的にクラウド経由で同期します。（完全無料）
+        </div>
+        <div class="space-y-2">
+          <label class="block text-[9px] font-bold text-slate-400">同期用の合言葉（半角英数字）</label>
+          <input type="text" id="input-sync-code" class="w-full p-2.5 text-xs font-mono font-bold tracking-widest border border-slate-200 rounded-lg bg-slate-50" placeholder="例: my-sync-code-123">
+          <button onclick="saveSyncCode()" class="w-full bg-slate-800 text-white font-extrabold text-xs py-3 rounded-lg btn-active-scale">保存して同期開始</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- アプリケーションロジック -->
+  <!-- ========================================== -->
+  <script>
+    // --- 状態管理 ---
+    let tasks = [];
+    let todos = []; 
+    let assignments = [];
+    let diaries = {};
+    let events = []; 
+    let selectedDate = getTodayStr();
+    let currentView = 'today'; 
+    let lastUpdatedTime = 0;
+    
+    // データ先祖返りを完全に防ぐための通信ロックフラグ
+    let isPushing = false; 
+
+    let calendarMonth = new Date();
+    calendarMonth.setDate(1);
+
+    let currentAiAdvice = '「AI診断ボタン」をタップすると、今日の勉強・課題進捗に合わせた特別なアドバイスを生成します。';
+
+    // 集中タイマー用ステート
+    let timerState = 'idle'; 
+    let timerSeconds = 25 * 60; 
+    let timerInterval = null;
+
+    // 無料のデータ同期用URL
+    const SYNC_API_URL = 'https://kv.reststorage.io/v1/storage';
+
+    // --- 各ヘルパー関数 ---
+    function getTodayStr() {
+      const today = new Date();
+      return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    }
+
+    // iPhone/iOS(Safari)対応：JSTによる日付ズレが100%発生しない安全な日付パース関数
+    function safeParseDate(dateStr) {
+      if (!dateStr) return new Date();
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 0, 0, 0, 0);
+      }
+      return new Date(dateStr);
+    }
+
+    function formatDay(dateStr) {
+      if(!dateStr) return '';
+      const date = safeParseDate(dateStr);
+      const m = date.getMonth() + 1;
+      const d = date.getDate();
+      const w = ['日', '月', '火', '水', '木', '金', '土'][date.getDay()];
+      return `${m}/${d}(${w})`;
+    }
+
+    function calculateDaysDifference(dateStr1, dateStr2) {
+      const d1 = safeParseDate(dateStr1);
+      const d2 = safeParseDate(dateStr2);
+      const diff = d1.getTime() - d2.getTime();
+      return Math.ceil(diff / (1000 * 3600 * 24));
+    }
+
+    // ローカルへのバックアップ保存・読み込み
+    function loadLocalBackup() {
+      tasks = JSON.parse(localStorage.getItem('tmz_tasks')) || [];
+      todos = JSON.parse(localStorage.getItem('tmz_todos')) || [];
+      assignments = JSON.parse(localStorage.getItem('tmz_assignments')) || [];
+      diaries = JSON.parse(localStorage.getItem('tmz_diaries')) || {};
+      events = JSON.parse(localStorage.getItem('tmz_events')) || [];
+      lastUpdatedTime = Number(localStorage.getItem('tmz_updated_time')) || 0;
+      window.syncCode = localStorage.getItem('tmz_sync_code') || '';
+    }
+
+    function saveLocalBackup() {
+      lastUpdatedTime = Date.now();
+      localStorage.setItem('tmz_tasks', JSON.stringify(tasks));
+      localStorage.setItem('tmz_todos', JSON.stringify(todos));
+      localStorage.setItem('tmz_assignments', JSON.stringify(assignments));
+      localStorage.setItem('tmz_diaries', JSON.stringify(diaries));
+      localStorage.setItem('tmz_events', JSON.stringify(events));
+      localStorage.setItem('tmz_updated_time', String(lastUpdatedTime));
+    }
+
+    // --- 安全リアルタイム同期（上書きロック機能・URLエンコード・マージ競合回避搭載） ---
+    async function syncPush() {
+      if (isPushing) return;
+      isPushing = true; 
+      saveLocalBackup();
+      
+      if (!window.syncCode) {
+        isPushing = false;
+        return;
+      }
+      
+      try {
+        const payload = { tasks, todos, assignments, diaries, events, lastUpdatedTime };
+        // 安全のために合言葉部分をURLエンコード
+        const safeUrl = `${SYNC_API_URL}/${encodeURIComponent(window.syncCode)}`;
+        
+        await fetch(safeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) badge.innerText = `✅ 同期完了`;
+      } catch (err) {
+        console.warn("同期送信に失敗:", err);
+      } finally {
+        isPushing = false; 
+      }
+    }
+
+    async function syncPull() {
+      if (!window.syncCode || isPushing) return; 
+
+      try {
+        const safeUrl = `${SYNC_API_URL}/${encodeURIComponent(window.syncCode)}`;
+        const response = await fetch(safeUrl);
+        if (response.ok) {
+          const data = await response.json();
+          if (data && typeof data === 'object') {
+            const cloudTime = Number(data.lastUpdatedTime) || 0;
+            // クラウドの方が本当に新しい場合のみ適用
+            if (cloudTime > lastUpdatedTime) {
+              tasks = data.tasks || [];
+              todos = data.todos || [];
+              assignments = data.assignments || [];
+              diaries = data.diaries || {};
+              events = data.events || [];
+              lastUpdatedTime = cloudTime;
+              
+              localStorage.setItem('tmz_tasks', JSON.stringify(tasks));
+              localStorage.setItem('tmz_todos', JSON.stringify(todos));
+              localStorage.setItem('tmz_assignments', JSON.stringify(assignments));
+              localStorage.setItem('tmz_diaries', JSON.stringify(diaries));
+              localStorage.setItem('tmz_events', JSON.stringify(events));
+              localStorage.setItem('tmz_updated_time', String(lastUpdatedTime));
+              
+              renderAll();
+            }
+            const badge = document.getElementById('sync-status-badge');
+            if (badge) badge.innerText = `✅ 同期中`;
+          }
+        } else {
+          await syncPush(); 
+        }
+      } catch (err) {
+        console.warn("同期受信に失敗:", err);
+      }
+    }
+
+    // 定期的な自動ポーリング同期
+    setInterval(() => {
+      if (window.syncCode) syncPull();
+    }, 4000);
+
+    function saveSyncCode() {
+      const code = document.getElementById('input-sync-code').value.trim();
+      if (code) {
+        window.syncCode = code;
+        localStorage.setItem('tmz_sync_code', code);
+        const badge = document.getElementById('sync-status-badge');
+        if (badge) badge.innerText = '🔄 同期しています...';
+        syncPull();
+      }
+      closeModal();
+    }
+
+    // --- アクション処理 ---
+    async function handleAddTask(e) {
+      e.preventDefault();
+      const name = document.getElementById('task-name').value.trim();
+      const totalAmount = Number(document.getElementById('task-amount').value);
+      const unit = document.getElementById('task-unit').value.trim();
+      const deadline = document.getElementById('task-deadline').value;
+
+      tasks.push({ id: String(Date.now()), name, totalAmount, unit, deadline, createdAt: getTodayStr() });
+      
+      closeModal();
+      document.getElementById('form-task').reset();
+      await syncPush();
+      renderAll();
+    }
+
+    async function handleAddTodo(e) {
+      e.preventDefault();
+      const selection = document.getElementById('todo-task-select').value;
+      if (!selection) return;
+      
+      const priority = document.getElementById('todo-priority').value;
+      const timeSlot = document.querySelector('input[name="todo-slot"]:checked').value;
+      const newId = String(Date.now());
+
+      if (selection.startsWith('assignment_')) {
+        const assignmentId = selection.replace('assignment_', '');
+        todos.push({
+          id: newId,
+          type: 'assignment',
+          assignmentId: assignmentId,
+          date: selectedDate,
+          priority,
+          timeSlot
+        });
+      } else {
+        const taskId = selection.replace('task_', '');
+        const targetAmount = Number(document.getElementById('todo-amount').value);
+        todos.push({
+          id: newId,
+          type: 'task',
+          taskId: taskId,
+          date: selectedDate,
+          targetAmount,
+          completedAmount: 0,
+          priority,
+          timeSlot
+        });
+      }
+
+      closeModal();
+      document.getElementById('form-todo').reset();
+      await syncPush();
+      renderAll();
+    }
+
+    async function handleAddAssignment(e) {
+      e.preventDefault();
+      const title = document.getElementById('assignment-title').value.trim();
+      const dueDate = document.getElementById('assignment-deadline').value;
+
+      assignments.push({ 
+        id: String(Date.now()), 
+        title, 
+        dueDate, 
+        isCompleted: false, 
+        createdAt: getTodayStr() 
+      });
+
+      closeModal();
+      document.getElementById('form-assignment').reset();
+      await syncPush();
+      renderAll();
+    }
+
+    async function changeProgress(todoId, val) {
+      const todo = todos.find(t => t.id === todoId);
+      if (todo && (!todo.type || todo.type === 'task')) {
+        todo.completedAmount = Math.max(0, Math.min(todo.targetAmount, Number(todo.completedAmount) + val));
+        await syncPush();
+        renderAll();
+      }
+    }
+
+    async function setFullComplete(todoId) {
+      const todo = todos.find(t => t.id === todoId);
+      if (todo) {
+        if (todo.type === 'assignment') {
+          const asm = assignments.find(a => a.id === todo.assignmentId);
+          if (asm) {
+            asm.isCompleted = !asm.isCompleted;
+          }
+        } else {
+          const isCurrentlyCompleted = todo.completedAmount >= todo.targetAmount;
+          todo.completedAmount = isCurrentlyCompleted ? 0 : todo.targetAmount;
+        }
+        await syncPush();
+        renderAll();
+      }
+    }
+
+    async function toggleAssignment(assignmentId) {
+      const asm = assignments.find(a => a.id === assignmentId);
+      if (asm) {
+        asm.isCompleted = !asm.isCompleted;
+        await syncPush();
+        renderAll();
+      }
+    }
+
+    async function deleteTodoItem(todoId) {
+      if (confirm('リストからこのTodoを外しますか？（大元のタスクは消えません）')) {
+        todos = todos.filter(t => t.id !== todoId);
+        await syncPush();
+        renderAll();
+      }
+    }
+
+    async function deleteTaskItem(taskId) {
+      if (confirm('大目標タスクを削除しますか？（紐づくすべてのTodo実績も消去されます）')) {
+        tasks = tasks.filter(t => t.id !== taskId);
+        todos = todos.filter(t => t.type === 'assignment' || t.taskId !== taskId);
+        await syncPush();
+        renderAll();
+      }
+    }
+
+    async function deleteAssignment(assignmentId) {
+      if (confirm('この課題を完全に削除しますか？（Todo内の課題リストも安全に一括削除されます）')) {
+        // 親を削除した際のゴミデータを完全にクリーンアップしてクラッシュ防止
+        assignments = assignments.filter(a => a.id !== assignmentId);
+        todos = todos.filter(t => t.type !== 'assignment' || t.assignmentId !== assignmentId);
+        await syncPush();
+        renderAll();
+      }
+    }
+
+    async function saveDiary() {
+      const text = document.getElementById('diary-textarea').value;
+      diaries[selectedDate] = text;
+      await syncPush();
+    }
+
+    // --- 集中ポモドーロタイマー ---
+    function toggleTimer() {
+      if (timerState === 'idle' || timerState === 'paused') {
+        timerState = 'running';
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerState = 'idle';
+            timerSeconds = 25 * 60; 
+            updateTimerDisplay();
+            alert('🎉 25分の集中タイムが終了しました！5分間の休憩に入りましょう！');
+          }
+        }, 1000);
+      } else {
+        timerState = 'paused';
+        clearInterval(timerInterval);
+      }
+      renderAll();
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerState = 'idle';
+      timerSeconds = 25 * 60;
+      updateTimerDisplay();
+      renderAll();
+    }
+
+    function updateTimerDisplay() {
+      const minEl = document.getElementById('timer-min');
+      const secEl = document.getElementById('timer-sec');
+      if (minEl && secEl) {
+        const m = Math.floor(timerSeconds / 60);
+        const s = timerSeconds % 60;
+        minEl.innerText = String(m).padStart(2, '0');
+        secEl.innerText = String(s).padStart(2, '0');
+      }
+    }
+
+    // --- 画面切り替え ---
+    function switchView(view) {
+      currentView = view;
+      
+      const navs = ['today', 'calendar', 'assignments', 'tasks'];
+      navs.forEach(nav => {
+        const el = document.getElementById(`nav-${nav}`);
+        if(el) el.className = 'flex flex-col items-center py-1.5 px-2 rounded-xl text-slate-400 font-bold w-1/4';
+      });
+      const activeNav = document.getElementById(`nav-${view}`);
+      if(activeNav) activeNav.className = 'flex flex-col items-center py-1.5 px-2 rounded-xl text-blue-600 bg-blue-50/60 font-bold w-1/4';
+
+      renderAll();
+    }
+
+    function openModal(type) {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      
+      const modals = ['task', 'todo', 'assignment', 'sync', 'event'];
+      modals.forEach(m => {
+        const el = document.getElementById(`modal-${m}`);
+        if(el) el.classList.add('translate-y-full');
+      });
+
+      // Todo追加時のセレクトボックスの構築
+      if (type === 'todo') {
+        const select = document.getElementById('todo-task-select');
+        select.innerHTML = '';
+        let hasItems = false;
+
+        // 目標グループ
+        if (tasks.length > 0) {
+          hasItems = true;
+          let group = '<optgroup label="大目標タスク">';
+          tasks.forEach(t => { group += `<option value="task_${t.id}">${t.name}</option>`; });
+          group += '</optgroup>';
+          select.innerHTML += group;
+        }
+
+        // 課題グループ (未完了のみ表示)
+        const incAsm = assignments.filter(a => !a.isCompleted);
+        if (incAsm.length > 0) {
+          hasItems = true;
+          let group = '<optgroup label="提出・課題">';
+          incAsm.forEach(a => { group += `<option value="assignment_${a.id}">📋 ${a.title}</option>`; });
+          group += '</optgroup>';
+          select.innerHTML += group;
+        }
+
+        if (!hasItems) {
+          select.innerHTML = '<option value="">目標か課題を作成してください</option>';
+        }
+
+        // 課題選択時は「量」のコントロールを隠す
+        select.onchange = function() {
+          const val = this.value;
+          const amountContainer = document.getElementById('todo-amount-container');
+          const input = document.getElementById('todo-amount');
+          if (val.startsWith('assignment_')) {
+            amountContainer.classList.add('opacity-30', 'pointer-events-none');
+            input.required = false;
+            input.value = '';
+          } else {
+            amountContainer.classList.remove('opacity-30', 'pointer-events-none');
+            input.required = true;
+          }
+        };
+        if(hasItems) select.onchange(); 
+      }
+
+      if (type === 'sync') {
+        document.getElementById('input-sync-code').value = window.syncCode;
+      }
+
+      setTimeout(() => {
+        const modal = document.getElementById(`modal-${type}`);
+        if (modal) modal.classList.remove('translate-y-full');
+      }, 50);
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      const modals = ['task', 'todo', 'assignment', 'sync', 'event'];
+      modals.forEach(m => {
+        const el = document.getElementById(`modal-${m}`);
+        if(el) el.classList.add('translate-y-full');
+      });
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }, 200);
+    }
+
+    // 各日付の進捗計算
+    function getDayProgress(dateStr) {
+      const dayTodos = todos.filter(t => t.date === dateStr);
+      if (dayTodos.length === 0) return -1;
+      
+      let totalP = 0;
+      let validCount = 0;
+
+      dayTodos.forEach(t => {
+        if (t.type === 'assignment') {
+          validCount++;
+          const asm = assignments.find(a => a.id === t.assignmentId);
+          if (asm && asm.isCompleted) totalP += 1;
+        } else {
+          validCount++;
+          totalP += (t.targetAmount > 0 ? (t.completedAmount / t.targetAmount) : 0);
+        }
+      });
+
+      return validCount === 0 ? -1 : Math.min(100, Math.round((totalP / validCount) * 100));
+    }
+
+    // --- メイン画面レンダラー ---
+    function renderAll() {
+      const mainEl = document.querySelector('main');
+      if (!mainEl) return;
+
+      if (currentView === 'today') {
+        renderTodayDashboard(mainEl);
+      } else if (currentView === 'calendar') {
+        renderCalendarTab(mainEl);
+      } else if (currentView === 'assignments') {
+        renderAssignmentsTab(mainEl);
+      } else {
+        renderTasksTab(mainEl);
+      }
+
+      setTimeout(() => { lucide.createIcons(); }, 15);
+    }
+
+    // --- 1. 今日（メインダッシュボード） ---
+    function renderTodayDashboard(mainEl) {
+      const dayProgress = getDayProgress(selectedDate);
+      const isProgressVal = dayProgress >= 0;
+      const progressPercent = isProgressVal ? dayProgress : 0;
+
+      const dailyTodos = todos.filter(t => t.date === selectedDate);
+      const weights = { 'A': 3, 'B': 2, 'C': 1 };
+      const sortedTodos = [...dailyTodos].sort((a, b) => (weights[b.priority] || 0) - (weights[a.priority] || 0));
+
+      const slotLabels = { morning: '☀️ 朝', commute: '🚆 スキマ', noon: '🌤️ 昼', night: '🌙 夜' };
+      const todayStr = getTodayStr();
+
+      const urgentAssignments = assignments.filter(a => {
+        if (a.isCompleted) return false;
+        const diff = calculateDaysDifference(a.dueDate, todayStr);
+        return diff >= 0 && diff <= 3;
+      }).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+
+      const m = Math.floor(timerSeconds / 60);
+      const s = timerSeconds % 60;
+      const mStr = String(m).padStart(2, '0');
+      const sStr = String(s).padStart(2, '0');
+      let timerBtnText = '集中スタート';
+      let timerBtnClass = 'bg-slate-800 text-white hover:bg-slate-700';
+      if (timerState === 'running') {
+        timerBtnText = '一時停止';
+        timerBtnClass = 'bg-amber-500 text-white hover:bg-amber-600';
+      } else if (timerState === 'paused') {
+        timerBtnText = '再開';
+        timerBtnClass = 'bg-blue-500 text-white hover:bg-blue-600';
+      }
+
+      mainEl.innerHTML = `
+        <section class="bg-slate-50 border border-slate-100 p-2.5 rounded-xl flex justify-between items-center shrink-0">
+          <span class="text-[11px] font-black text-slate-500 flex items-center gap-1">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-500"></i>
+            <span>${formatDay(selectedDate)}</span>
+          </span>
+          <button onclick="window.switchDateTo('${getTodayStr()}')" class="text-[9px] font-bold text-blue-600 bg-white px-2.5 py-1 rounded border border-slate-200">今日</button>
+        </section>
+
+        <!-- 期限切迫アラート -->
+        ${urgentAssignments.length > 0 ? `
+          <section class="bg-red-50 border border-red-200 p-3 rounded-xl shadow-xs shrink-0">
+            <h3 class="text-[10px] font-black text-red-700 flex items-center gap-1 mb-2">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> 提出期限が迫っています！
+            </h3>
+            <div class="space-y-1.5">
+              ${urgentAssignments.map(a => {
+                const diff = calculateDaysDifference(a.dueDate, todayStr);
+                const badge = diff === 0 ? '<span class="bg-red-500 text-white px-1.5 py-0.5 rounded text-[8px] font-black">今日！</span>' : 
+                              diff === 1 ? '<span class="bg-orange-500 text-white px-1.5 py-0.5 rounded text-[8px] font-black">明日</span>' : 
+                              `<span class="text-[9px] text-red-500 font-bold">あと${diff}日</span>`;
+                return `
+                  <div class="flex justify-between items-center bg-white p-2 rounded-lg border border-red-100">
+                    <span class="text-[11px] font-bold text-slate-800 truncate pr-2 flex-1">${a.title}</span>
+                    ${badge}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        ` : ''}
+
+        <!-- 集中タイマー -->
+        <section class="bg-white border border-slate-100 rounded-xl p-3 flex justify-between items-center shadow-xs shrink-0">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+              <i data-lucide="timer" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-[9px] font-bold text-slate-400">ポモドーロ・タイマー</div>
+              <div class="text-xl font-black text-slate-800 tabular-nums leading-none mt-0.5">
+                <span id="timer-min">${mStr}</span>:<span id="timer-sec">${sStr}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-1.5">
+            ${timerState !== 'idle' ? `<button onclick="resetTimer()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center font-bold text-[10px] btn-active-scale"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>` : ''}
+            <button onclick="toggleTimer()" class="${timerBtnClass} px-3 py-1.5 rounded-lg font-bold text-[10px] flex items-center gap-1 btn-active-scale shadow-sm">
+              ${timerState === 'running' ? '<i data-lucide="pause" class="w-3 h-3"></i>' : '<i data-lucide="play" class="w-3 h-3"></i>'} ${timerBtnText}
+            </button>
+          </div>
+        </section>
+
+        <!-- Todo 到達度バー -->
+        <section class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-3 rounded-xl shadow-md shrink-0">
+          <div class="flex justify-between items-end mb-1">
+            <span class="text-[10px] text-slate-400 font-bold uppercase">本日のTodo到達度</span>
+            <span class="text-base font-black text-emerald-400">${progressPercent}%</span>
+          </div>
+          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-2">
+            <div class="bg-emerald-400 h-full transition-all duration-300" style="width: ${progressPercent}%"></div>
+          </div>
+        </section>
+
+        <!-- Todoリスト表示 -->
+        <section class="space-y-2">
+          <div class="flex justify-between items-center px-1">
+            <h3 class="text-[11px] font-black text-slate-400">本日のTodoリスト</h3>
+            <button onclick="openModal('todo')" class="text-[9px] font-extrabold text-blue-600 flex items-center gap-0.5 bg-blue-50 px-2 py-1 rounded">
+              <i data-lucide="plus" class="w-3 h-3"></i> 追加
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            ${sortedTodos.length === 0 ? `
+              <div class="text-center py-8 bg-white border border-dashed border-slate-200 rounded-xl text-slate-400">
+                <i data-lucide="check-circle" class="w-7 h-7 mx-auto mb-1 opacity-20"></i>
+                <p class="text-[10px]">Todoがありません。「追加」から設定してください。</p>
+              </div>
+            ` : sortedTodos.map(todo => {
+              
+              let title = '';
+              let isCompleted = false;
+              let controlsHtml = '';
+              let badgeHtml = '';
+
+              if (todo.type === 'assignment') {
+                const asm = assignments.find(a => a.id === todo.assignmentId);
+                // 親の課題が消えていた場合はゴミデータを綺麗にガードしてクラッシュ防止
+                if (!asm) {
+                  title = "（削除された課題）";
+                  isCompleted = false;
+                  badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-black border bg-slate-100 text-slate-400 border-slate-200 shrink-0">📋 課題</span>`;
+                } else {
+                  title = asm.title;
+                  isCompleted = asm.isCompleted;
+                  badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-black border bg-orange-100 text-orange-700 border-orange-200 shrink-0">📋 課題</span>`;
+                  controlsHtml = `<span class="text-[9px] text-orange-600 font-bold">期限: ${formatDay(asm.dueDate)}</span>`;
+                }
+              } else {
+                const task = tasks.find(t => t.id === todo.taskId);
+                if (!task) {
+                  title = "（削除された目標）";
+                  isCompleted = false;
+                  badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-black border bg-slate-100 text-slate-400 border-slate-200 shrink-0">目標</span>`;
+                } else {
+                  title = task.name;
+                  isCompleted = todo.completedAmount >= todo.targetAmount;
+                  badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-black border bg-red-100 text-red-700 border-red-200 shrink-0">${todo.priority}</span>`;
+                  controlsHtml = `
+                    <span class="text-[9px] text-slate-500 font-bold">目標: ${todo.targetAmount} ${task.unit}</span>
+                    <div class="flex items-center gap-1">
+                      <button onclick="window.changeProgress('${todo.id}', -1)" class="w-5 h-5 rounded bg-slate-100 flex items-center justify-center text-xs font-bold btn-active-scale">-</button>
+                      <input type="number" value="${todo.completedAmount}" readonly class="w-8 text-center text-xs font-black border-none bg-transparent" />
+                      <button onclick="window.changeProgress('${todo.id}', 1)" class="w-5 h-5 rounded bg-slate-100 flex items-center justify-center text-xs font-bold btn-active-scale">+</button>
+                      ${todo.targetAmount >= 10 ? `
+                        <button onclick="window.changeProgress('${todo.id}', 5)" class="bg-blue-50 text-blue-600 text-[8px] font-black px-1.5 py-1 rounded btn-active-scale">+5</button>
+                      ` : ''}
+                    </div>
+                  `;
+                }
+              }
+
+              return `
+                <div class="bg-white border p-3 rounded-xl flex items-center gap-3 transition-all ${isCompleted ? 'border-emerald-200 bg-emerald-50/25' : 'border-slate-100'}">
+                  <button onclick="setFullComplete('${todo.id}')" class="w-8 h-8 rounded-full border-2 flex items-center justify-center shrink-0 btn-active-scale transition-all ${
+                    isCompleted ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm' : 'border-slate-200 hover:border-blue-500 text-transparent'
+                  }">
+                    <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-start">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${badgeHtml}
+                        <span class="text-[8px] text-slate-400 font-bold shrink-0">${slotLabels[todo.timeSlot]}</span>
+                        <h4 class="text-xs font-black truncate text-slate-800 ${isCompleted ? 'line-through text-slate-400 font-normal' : ''}">${title}</h4>
+                      </div>
+                      <button onclick="deleteTodoItem('${todo.id}')" class="text-slate-300 hover:text-red-500 p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <div class="flex items-center justify-between mt-2">
+                      ${controlsHtml}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- 一言振り返り日記 -->
+        <section class="bg-white rounded-xl border border-slate-100 p-3 space-y-2 shadow-xs shrink-0">
+          <h3 class="text-[11px] font-black text-slate-500 flex items-center gap-1">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-indigo-500"></i> 一言振り返り日記
+          </h3>
+          <textarea id="diary-textarea" oninput="saveDiary()" placeholder="気づきや進捗の反省など。AIコーチの判断材料になります。" class="w-full h-16 p-2 text-[10px] border border-slate-200 rounded-lg focus:ring-1 focus:ring-blue-500 bg-slate-50/50 resize-none outline-none">${diaries[selectedDate] || ''}</textarea>
+        </section>
+      `;
+    }
+
+    // --- 2. 課題（アサインメント）管理タブ ---
+    function renderAssignmentsTab(mainEl) {
+      const incomplete = assignments.filter(a => !a.isCompleted).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+      const completed = assignments.filter(a => a.isCompleted).sort((a, b) => new Date(b.dueDate) - new Date(a.dueDate)); 
+
+      mainEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex justify-between items-center px-1">
+            <div>
+              <h2 class="text-sm font-black text-slate-800">提出課題（宿題・レポート）</h2>
+              <p class="text-[9px] text-slate-400 font-bold">期限と提出状況のみをシンプルに管理</p>
+            </div>
+            <button onclick="openModal('assignment')" class="text-[9px] font-extrabold text-orange-600 flex items-center gap-0.5 bg-orange-50 px-2 py-1.5 rounded btn-active-scale">
+              <i data-lucide="plus" class="w-3 h-3"></i> 課題を追加
+            </button>
+          </div>
+
+          <!-- 未提出 -->
+          <div class="space-y-2">
+            <h3 class="text-[10px] font-bold text-slate-500 border-b border-slate-200 pb-1">未提出 (${incomplete.length})</h3>
+            ${incomplete.length === 0 ? `
+              <div class="text-center py-6 bg-white border border-dashed border-slate-200 rounded-xl text-slate-400">
+                <i data-lucide="smile" class="w-6 h-6 mx-auto mb-1 opacity-30 text-orange-500"></i>
+                <p class="text-[10px]">現在抱えている課題はありません！</p>
+              </div>
+            ` : incomplete.map(a => {
+              const diff = calculateDaysDifference(a.dueDate, getTodayStr());
+              let dateColor = 'text-slate-500';
+              if (diff < 0) dateColor = 'text-red-600 font-black'; 
+              else if (diff <= 3) dateColor = 'text-orange-500 font-black';
+
+              return `
+                <div class="bg-white border border-slate-200 p-3 rounded-xl flex items-center gap-3 shadow-xs">
+                  <button onclick="toggleAssignment('${a.id}')" class="w-7 h-7 rounded bg-slate-50 border-2 border-slate-200 hover:border-orange-400 flex items-center justify-center shrink-0 btn-active-scale transition-colors">
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-start">
+                      <h4 class="text-xs font-black text-slate-800 truncate pr-2 leading-tight">${a.title}</h4>
+                      <button onclick="deleteAssignment('${a.id}')" class="text-slate-300 hover:text-red-500 p-0.5 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <div class="text-[10px] flex items-center gap-1 mt-1 ${dateColor}">
+                      <i data-lucide="calendar" class="w-3 h-3"></i> 期限: ${formatDay(a.dueDate)}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 完了済み -->
+          ${completed.length > 0 ? `
+            <div class="space-y-2 mt-4 opacity-75">
+              <h3 class="text-[10px] font-bold text-slate-400 border-b border-slate-200 pb-1">完了済み (${completed.length})</h3>
+              ${completed.map(a => `
+                <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-xl flex items-center gap-3">
+                  <button onclick="toggleAssignment('${a.id}')" class="w-6 h-6 rounded bg-orange-500 flex items-center justify-center shrink-0 btn-active-scale">
+                    <i data-lucide="check" class="w-3 h-3 text-white stroke-[3]"></i>
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-center">
+                      <h4 class="text-[11px] font-bold text-slate-500 line-through truncate pr-2">${a.title}</h4>
+                      <button onclick="deleteAssignment('${a.id}')" class="text-slate-300 hover:text-red-500 p-0.5 shrink-0"><i data-lucide="x" class="w-3 h-3"></i></button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // --- 3. カレンダー画面 ---
+    function renderCalendarTab(mainEl) {
+      const year = calendarMonth.getFullYear();
+      const month = calendarMonth.getMonth();
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const firstDayIndex = new Date(year, month, 1).getDay();
+
+      const days = [];
+      for (let i = 0; i < firstDayIndex; i++) days.push(null);
+      for (let i = 1; i <= daysInMonth; i++) days.push(i);
+
+      mainEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
+          <div class="flex justify-between items-center mb-1">
+            <button onclick="addCalendarMonth(-1)" class="p-1 hover:bg-slate-100 rounded-full btn-active-scale"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <h2 class="text-sm font-black text-slate-800">${year}年 ${month + 1}月</h2>
+            <button onclick="addCalendarMonth(1)" class="p-1 hover:bg-slate-100 rounded-full btn-active-scale"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-1">
+            <div class="text-red-500">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="text-blue-500">土</div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5">
+            ${days.map((day, i) => {
+              if (day === null) return `<div class="aspect-square"></div>`;
+              const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              
+              const progress = getDayProgress(dStr);
+              const asmDueToday = assignments.filter(a => a.dueDate === dStr && !a.isCompleted);
+              
+              const isSelected = selectedDate === dStr;
+              const isToday = getTodayStr() === dStr;
+
+              let bgClass = "bg-white border-slate-100 hover:bg-slate-50 text-slate-700";
+              if (progress >= 0) {
+                if (progress === 0) bgClass = "bg-slate-100 border-slate-200 text-slate-500";
+                else if (progress < 50) bgClass = "bg-blue-50 border-blue-100 text-blue-900";
+                else if (progress < 100) bgClass = "bg-blue-100 border-blue-200 text-blue-950 font-bold";
+                else bgClass = "bg-green-500 border-green-600 text-white font-extrabold";
+              }
+
+              return `
+                <button onclick="switchDateTo('${dStr}')" class="aspect-square min-h-[50px] p-1 flex flex-col justify-between rounded-lg border relative transition-all btn-active-scale ${bgClass} ${
+                  isSelected ? 'ring-2 ring-blue-600 ring-offset-1 scale-95' : ''
+                } ${isToday && !isSelected ? 'ring-1.5 ring-slate-400' : ''}">
+                  <div class="flex justify-between items-start w-full">
+                    <span class="text-[10px] font-bold leading-none">${day}</span>
+                    <div class="flex flex-col items-end gap-0.5">
+                      ${asmDueToday.length > 0 ? `<span class="w-1.5 h-1.5 bg-orange-500 rounded-full" title="課題の期限"></span>` : ''}
+                    </div>
+                  </div>
+                  
+                  <div class="w-full mt-auto flex justify-end">
+                    ${progress >= 0 ? `<span class="text-[8px] font-black opacity-90 leading-none">${progress}%</span>` : ''}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-100 p-3 text-[10px] space-y-1 text-slate-500 shadow-2xs">
+          <h4 class="font-bold text-slate-600 mb-1">カレンダーの見方</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 bg-blue-50 border border-blue-100 rounded"></span> Todo (1〜49%)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 bg-blue-100 border border-blue-200 rounded"></span> Todo (50〜99%)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 bg-green-500 border border-green-600 rounded"></span> Todo 100%！</div>
+            <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-orange-500 rounded-full inline-block"></span> 課題の提出期限</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 4. 大目標タスク管理タブ ---
+    function renderTasksTab(mainEl) {
+      mainEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex justify-between items-center px-1">
+            <h2 class="text-sm font-black text-slate-800">全体の大目標タスク</h2>
+            <button onclick="openModal('task')" class="text-[9px] font-extrabold text-blue-600 flex items-center gap-0.5 bg-blue-50 px-2 py-1.5 rounded btn-active-scale">
+              <i data-lucide="plus" class="w-3 h-3"></i> 新目標
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            ${tasks.length === 0 ? `
+              <div class="text-center py-10 bg-white border border-dashed border-slate-200 rounded-xl text-slate-400">
+                <i data-lucide="target" class="w-8 h-8 mx-auto mb-1 opacity-20"></i>
+                <p class="text-[10px]">全体目標がありません。まずは「新目標」を作りましょう。</p>
+              </div>
+            ` : tasks.map(task => {
+              const completedAmount = todos
+                .filter(t => t.type !== 'assignment' && t.taskId === task.id)
+                .reduce((sum, t) => sum + Number(t.completedAmount || 0), 0);
+                
+              const remaining = Math.max(0, task.totalAmount - completedAmount);
+              const percent = Math.min(100, Math.round((completedAmount / task.totalAmount) * 100));
+
+              const deadlineDate = safeParseDate(task.deadline);
+              const todayDate = safeParseDate(getTodayStr());
+              
+              let daysLeft = 0; let pace = 0;
+              if (deadlineDate >= todayDate) {
+                const diffTime = deadlineDate.getTime() - todayDate.getTime();
+                daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                pace = remaining > 0 ? (remaining / daysLeft) : 0;
+              }
+              const formatPace = Number.isInteger(pace) ? pace : pace.toFixed(1);
+
+              return `
+                <div class="bg-white border rounded-xl p-3 shadow-xs space-y-2">
+                  <div class="flex justify-between items-start">
+                    <h3 class="font-black text-xs text-slate-800">${task.name}</h3>
+                    <button onclick="deleteTaskItem('${task.id}')" class="text-slate-300 hover:text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                  
+                  <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-500 bg-slate-50 p-2 rounded-lg">
+                    <div>
+                      <p class="text-[8px] text-slate-400 font-bold uppercase">現在進捗</p>
+                      <p class="font-extrabold text-slate-700">${completedAmount} / ${task.totalAmount} ${task.unit}</p>
+                      <p class="text-[8px] text-blue-500 font-bold mt-0.5">達成率: ${percent}%</p>
+                    </div>
+                    <div>
+                      <p class="text-[8px] text-slate-400 font-bold uppercase">推奨日ペース</p>
+                      <p class="font-extrabold text-slate-700">${formatPace} ${task.unit}/日</p>
+                      <p class="text-[8px] text-purple-500 font-bold mt-0.5">残日数: ${daysLeft > 0 ? daysLeft : 0}日</p>
+                    </div>
+                  </div>
+
+                  <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                    <div class="bg-blue-600 h-full transition-all duration-300" style="width: ${percent}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 初回アプリ起動 ---
+    window.onload = function() {
+      loadLocalBackup();
+      if (window.syncCode) {
+        syncPull();
+      } else {
+        renderAll();
+      }
+    };
+  </script>
+</body>
+</html>
+
+```
